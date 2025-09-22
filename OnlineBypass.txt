@@ -1,0 +1,160 @@
+typedef unsigned long WORD;
+#define _BYTE uint8_t
+#define BYTE uint8_t
+#define _WORD uint16_t
+#define int8x8_t uint32_t
+#define _DWORD uint32_t
+#define _BOOL4 uint64_t
+#define int64x2_t uint64_t
+#define _QWORD uint64_t
+#define __int8 char
+#define __int16 short
+#define __int32 int
+#define __int64 long long
+uintptr_t libanogsBase = 0, libUE4Base = 0, libanogsAlloc = 0, libUE4Alloc = 0;
+#define STORM_PRIME(RET, NAME, ARGS) \
+    RET(*o##NAME)                    \
+    ARGS;
+\
+    RET h##NAME ARGS
+    #define BEERUS(RET, NAME, ARGS) \
+    RET(*o##NAME)                    \
+    ARGS;
+\
+    RET h##NAME ARGS
+    #define MTR_OpenHook(RET, NAME, ARGS) \
+    RET(*o##NAME)                    \
+    ARGS;
+\
+    RET h##NAME ARGS
+    
+    #define FAKE_OPEN(RET, NAME, ARGS) \
+    RET(*o##NAME)               \
+    ARGS;
+\
+    RET h##NAME ARGS            \
+    {
+    
+#define SONIC_NR(RET, NAME, ARGS) \
+    RET(*o##NAME)               \
+    ARGS;
+\
+    RET h##NAME ARGS            \
+    {                           \
+    asm volatile( \
+    "mov r0, #0\n"  \
+    );
+\
+}
+#define SONIC(RET, NAME, ARGS) \
+  RET(*o##NAME) ARGS; \
+  RET h##NAME ARGS
+#define Libanogs "libanogs.so"
+#define LibUE4 "libUE4.so"
+
+bool checkFileForPlugin()
+{
+    std::ifstream file("/proc/self/cmdline");
+std::string line;
+    while (file.is_open() && std::getline(file, line))
+    {
+        if (line.find(":plugin")!= std::string::npos)
+        {
+            file.close();
+kill(getpid(), SIGSTOP);
+            pthread_exit(NULL);
+            return true;
+        }
+    }
+    return false;
+}
+MTR_OpenHook(int, ReportPlayerKillFlow, (int playerCollector, _DWORD *playerData))
+{
+    return oxorany(0);
+}
+MTR_OpenHook(int, ReportMrpcsFlow, (int playerObject))
+{
+    if (playerObject)
+    {
+        if (*(_DWORD *)(playerObject + oxorany(0xBC))!= oxorany(0))
+            *(_DWORD *)(playerObject + oxorany(0xBC)) = oxorany(0);
+}
+    auto ret = oReportMrpcsFlow(playerObject);
+    return ret;
+}
+MTR_OpenHook(int, RecordPlaneAvatarFlow, (_DWORD *playerObject, int avatarID))
+{
+    auto ret = oRecordPlaneAvatarFlow(playerObject, avatarID);
+    return oxorany(0);
+}
+STORM_PRIME(int, FpsSmartForce, (__int64 a1, int a2))
+{
+    return 120;
+}
+STORM_PRIME(int, UHDGrafigs, (__int64 a1))
+{
+    return 5;
+}
+// ============================ HOOKS IMPLEMENTATIONS ============================
+int (*oMRPCS_HOOK)(int C1, unsigned char* C2, const void* C3, int C4);
+int hMRPCS_HOOK(int C1, unsigned char* C2, const void* C3, int C4)
+{
+    LOGI(" HOOK MRPCS");
+    int result = C1;  
+    if (C2!= nullptr) 
+    {
+        const char* CRYZER = strstr(reinterpret_cast<char*>(C2), "mrpcs");
+        if (CRYZER!= nullptr) {
+            return oMRPCS_HOOK(C1, C2, C3, C4);
+            }
+        if (C3!= nullptr) {
+            result = static_cast<int>(*C2);
+            }
+            }
+        return result;
+        }
+STORM_PRIME(int,OfflineFix,(int a1, int a2)) {
+return 0;
+}
+int (*Osub_23B020)(int a1, unsigned int a2, int a3);
+int Hsub_23B020(int a1, unsigned int a2, int a3)
+{
+return 0;
+}
+//============FAKES
+FAKE_OPEN(void*, MetroWowA, (int a1, const void* a2, int a3, void** a4)) return oMetroWowA(a1, a2, a3, a4);}
+FAKE_OPEN(int, FindBaseAddress, (int a1, int a2, char* a3, int a4)) return oFindBaseAddress(a1, a2, a3, a4);}
+FAKE_OPEN(unsigned int, CheckMaps, (int a1, int a2, char* a3, int a4)) return oCheckMaps(a1, a2, a3, a4);}
+FAKE_OPEN(unsigned short*, AnoSDKGetReportData2_0, (int a1, int a2)) return oAnoSDKGetReportData2_0(a1, a2);}
+FAKE_OPEN(int, IsEmulator, (int a1, int a2,_BYTE *a3)) return oIsEmulator(a1, a2, a3);}  
+void *BYPASS(void *)
+{
+    LOGI(oxorany("ANOGS LIBRARY READY...."));
+LOGI(oxorany("UE4 LIBRARY READY...."));
+    do {sleep(1);} while (!isLibraryLoaded(oxorany("libanogs.so"))); 
+    do {sleep(1);} while (!isLibraryLoaded(oxorany("libUE4.so"))); 
+    HOOK_LIB("libanogs.so","0x23B020",Hsub_23B020, Osub_23B020);//Block Caller C35
+    HOOK_LIB("libanogs.so","0x12C8DD",hMRPCS_HOOK, oMRPCS_HOOK);
+    PATCH_LIB("libanogso","0x20AD58", "00 00 B0 E3 1E FF 2F E1");//crc
+    PATCH_LIB("libUE4.so","0x383a3a4","00 00 A0 E3 1E FF 2F E1");//EditorTriggerCoronaLabVerify
+    PATCH_LIB("libUE4.so","0x46b7b38","00 00 A0 E3 1E FF 2F E1");//CoronaLab
+    PATCH_LIB("libUE4.so","0x41b25b8","00 00 A0 E3 1E FF 2F E1");//OnAreaChanged
+    HOOK_LIB("libUE4.so", "0x2B993DC", hReportMrpcsFlow, oReportMrpcsFlow);//UPlayerSecurityInfoCollector::FlushMrpcsFlow ReportMrpcsFlow
+    HOOK_LIB("libUE4.so", "0x2B9A584", hRecordPlaneAvatarFlow, oRecordPlaneAvatarFlow);//UPlayerSecurityInfoCollector::RecordPlaneAvatarFlow Broadcast AvatarID:%d
+    HOOK_LIB("libUE4.so", "0x2B983B0", hReportPlayerKillFlow, oReportPlayerKillFlow);//UPlayerSecurityInfoCollector::FlushPlayerKillFlow ReportPlayerKillFlow
+    PATCH_LIB("libUE4.so","0x43f1724","00 00 A0 E3 1E FF 2F E1");//Report
+    PATCH_LIB("libUE4.so","0x92cf2a4","00 00 A0 E3 1E FF 2F E1");//4.0 log
+    PATCH_LIB("libUE4.so","0x4d8c080","00 00 A0 E3 1E FF 2F E1");//4.0 log    
+    HOOK_LIB("libUE4.so", "0x3178F80", hFpsSmartForce, oFpsSmartForce);// 120 FPS
+    HOOK_LIB("libUE4.so", "0x3178C7C", hUHDGrafigs, oUHDGrafigs);// UHDGrafigs
+    return nullptr;
+}
+
+__attribute__((constructor)) void lib_main()
+{
+    if (!checkFileForPlugin())
+    {
+        pthread_t thread;
+pthread_create(&thread, nullptr, BYPASS, nullptr);
+    }
+}
